@@ -94,7 +94,7 @@ Sistem otomatik mesaj pipeline'ı içerir:
 ```
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
 │ Gece Cron       │───▶│ RabbitMQ Kuyruğu│───▶│ Socket.IO       │
-│ (Günlük 02:10)  │    │ (Mesaj Kuyruğu) │    │ (Gerçek Zamanlı)│
+│ (Günlük 02:00)  │    │ (Mesaj Kuyruğu) │    │ (Gerçek Zamanlı)│
 └─────────────────┘    └─────────────────┘    └─────────────────┘
        │                       │                       │
   Kullanıcıları eşleştirir   Dakikalık Worker       Çevrimiçi kullanıcılara
