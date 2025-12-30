@@ -113,7 +113,7 @@ node scripts/trigger_jobs.js queue
 ### Zamanlanmış Görevler
 | Görev | Zamanlama | Açıklama |
 |-------|-----------|----------|
-| Mesaj Planlama | Günlük 02:10 | Aktif kullanıcıları eşleştirir ve otomatik mesajlar oluşturur |
+| Mesaj Planlama | Günlük 02:00 | Aktif kullanıcıları eşleştirir ve otomatik mesajlar oluşturur |
 | Kuyruk İşçisi | Her dakika | Bekleyen mesajları RabbitMQ'ya gönderir |
 
 ## Socket.IO Olayları
