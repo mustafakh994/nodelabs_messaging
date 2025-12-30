@@ -1,0 +1,140 @@
+version: '3.8'
+
+services:
+  # Node.js Uygulaması
+  app:
+    build: .
+    container_name: nodelabs_app
+    ports:
+      - "3000:3000"
+    environment:
+      # Genel Ayarlar
+      - NODE_ENV=production
+      - PORT=3000
+      
+      # MongoDB Bağlantısı
+      - MONGODB_URI=mongodb://mongodb:27017/nodelabs_messaging
+      
+      # Redis Bağlantısı
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      
+      # RabbitMQ Bağlantısı
+      - RABBITMQ_URL=amqp://rabbitmq:5672
+      
+      # JWT Ayarları (Güvenlik - .env dosyasından veya varsayılan)
+      - JWT_SECRET=${JWT_SECRET:-super-gizli-jwt-anahtari-uretimde-degistirin}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-super-gizli-refresh-anahtari-uretimde-degistirin}
+      - JWT_EXPIRES_IN=15m
+      - JWT_REFRESH_EXPIRES_IN=7d
+      
+      # Cron Job Ayarları
+      - CRON_TIMEZONE=Europe/Istanbul
+      
+      # ElasticSearch (Opsiyonel - Arama özelliği için)
+      - ELASTICSEARCH_NODE=http://elasticsearch:9200
+      - ELASTICSEARCH_INDEX=messages
+      
+      # CORS Ayarları
+      - CORS_ORIGIN=*
+      
+      # Sentry Hata Takibi (Opsiyonel)
+      - SENTRY_DSN=${SENTRY_DSN:-}
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - nodelabs_network
+
+  # MongoDB Veritabanı
+  mongodb:
+    image: mongo:7.0
+    container_name: nodelabs_mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - nodelabs_network
+
+  # Redis Önbellek
+  redis:
+    image: redis:7-alpine
+    container_name: nodelabs_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - nodelabs_network
+
+  # RabbitMQ Mesaj Kuyruğu
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: nodelabs_rabbitmq
+    ports:
+      - "5672:5672"   # AMQP portu
+      - "15672:15672" # Yönetim arayüzü
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - nodelabs_network
+
+  # ElasticSearch Arama Motoru (Opsiyonel)
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: nodelabs_elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -q 'green\\|yellow'"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    networks:
+      - nodelabs_network
+
+networks:
+  nodelabs_network:
+    driver: bridge
+
+volumes:
+  mongodb_data:
+  redis_data:
+  rabbitmq_data:
+  elasticsearch_data:
